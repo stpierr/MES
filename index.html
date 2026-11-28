@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Journal — gap de 9h35</title>
+<style>
+:root{--bg:#f6f5f2;--cd:#fff;--tx:#1c1c1a;--dm:#6b6a66;--bd:#dedcd6;--ac:#8a6d00;--ok:#18794e;--ko:#b42318;--wa:#b54708;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101217;--cd:#1a1d24;--tx:#ece9e1;--dm:#9a988f;--bd:#2c303a;--ac:#d4af37;--ok:#4ade80;--ko:#f87171;--wa:#fbbf24;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101217;--cd:#1a1d24;--tx:#ece9e1;--dm:#9a988f;--bd:#2c303a;--ac:#d4af37;--ok:#4ade80;--ko:#f87171;--wa:#fbbf24;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:14px 12px 40px}
+main{max-width:640px;margin:0 auto}h1{font-size:18px;margin:0 0 2px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--ac);margin:0 0 8px}
+.sub{color:var(--dm);font-size:12.5px;margin-bottom:12px}
+nav{display:flex;gap:6px;margin-bottom:12px}
+nav button{flex:1;padding:9px 4px;border:1px solid var(--bd);background:var(--cd);color:var(--dm);border-radius:8px;font:inherit;font-size:13px}
+nav button.on{color:var(--ac);border-color:var(--ac);font-weight:600}
+.c{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+label{display:block;font-size:12px;color:var(--dm);margin:8px 0 3px}
+input,select,textarea{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;font:inherit}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button.p{background:var(--ac);color:var(--bg);border:0;border-radius:8px;padding:10px;font:inherit;font-weight:600;width:100%;margin-top:10px}
+button.s{background:none;border:1px solid var(--bd);color:var(--tx);border-radius:8px;padding:6px 10px;font:inherit;font-size:12.5px}
+.big{font-size:20px;font-weight:700}.ok{color:var(--ok)}.ko{color:var(--ko)}.wa{color:var(--wa)}.dm{color:var(--dm)}
+.k{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--bd)}.k:last-child{border:0}
+ol{padding-left:20px;margin:6px 0}li{margin:5px 0}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.ck{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:14px;color:var(--tx)}.ck input{width:auto}
+</style></head>
+<body><main>
+<h1>Journal — gap de 9h35</h1><div class="sub">MES · règles, journal, psychologie et stats</div>
+<nav id="nv"></nav><div id="v"></div><div class="sub" id="st"></div>
+</main>
+<script>
+const D={gmin:5,gmax:12,k:2,risk:60,maxT:1,maxR:2,pf:1.3,n:40,exitT:''};
+const $=i=>document.getElementById(i),num=v=>parseFloat(String(v).replace(',','.')),
+f=(x,d=2)=>typeof x==='number'&&isFinite(x)?x.toFixed(d).replace('.',','):'–',
+esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
+sum=a=>a.reduce((s,x)=>s+x,0),
+today=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())},
+R=e=>e.type==='trade'&&e.exit&&e.exit!=='ouvert'&&e.risk>0&&typeof e.pnl==='number'?e.pnl/e.risk:null,
+blank=()=>({date:today(),type:'trade',reason:'gap déjà rempli',dir:'long',entry:'',stopPts:'',n:'',exit:'ouvert',pnl:'',ok:'oui',chase:false,early:false,mood:'3',note:''});
+let S={cfg:{...D},entries:[]},tab='r',edit=null,del=null,doc=null,mode='',cur={},fm=blank(),q=Promise.resolve();
+const u=(k,v)=>{fm[k]=v};
+function save(){const d=JSON.parse(JSON.stringify(S));q=q.then(async()=>{try{if(doc)await doc.set(d);else localStorage.setItem('j1',JSON.stringify(d))}catch(e){$('st').textContent='Sauvegarde impossible pour l’instant'}})}
+function ld(d){S.cfg={...D,...(d.cfg||{})};S.entries=Array.isArray(d.entries)?d.entries:[]}
+function go(t){tab=t;del=null;render()}
+function render(){$('nv').innerHTML=[['r','Règles'],['a','Saisie'],['j','Journal'],['s','Stats']].map(([k,l])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')">${l}</button>`).join('');$('v').innerHTML={r:vR,a:vA,j:vJ,s:vS}[tab]();if(tab==='a')calc();$('st').textContent=mode}
+const PR=[['gmin','Distance min (pts)'],['gmax','Distance max (pts)'],['k','Stop (× ATR)'],['risk','Risque ($)'],['maxT','Trades max par jour'],['maxR','Arrêt du jour (R)'],['n','Trades avant verdict'],['pf','PF minimum']];
+function sc(k,v){const x=k==='exitT'?v:num(v);if(k!=='exitT'&&!(x>0))return;S.cfg[k]=x;save();render()}
+function vR(){const c=S.cfg;return `<div class="c"><h2>Les règles (figées pendant le test)</h2><ol>
+<li>Instrument: MES. Entrée à 9h35, après la première bougie de 5 minutes.</li>
+<li>Gap = ouverture de 9h30 − clôture d’hier (16h00, heure de l’Est). Direction contre le gap, cible = clôture d’hier.</li>
+<li>Gap déjà rempli avant 9h35: <b>aucun trade</b>. Je l’inscris « pas de trade ».</li>
+<li>Distance restante jusqu’à la cible entre <b>${c.gmin}</b> et <b>${c.gmax}</b> points, sinon je saute.</li>
+<li>Stop = <b>${c.k}×</b> l’ATR de 5 minutes. Contrats = risque ÷ (stop × 5 $), arrondi vers le bas. 0 contrat: je saute.</li>
+<li>SL et TP placés à l’entrée. <b>Aucune sortie manuelle.</b></li>
+<li>Maximum <b>${c.maxT}</b> trade par jour; arrêt à <b>−${c.maxR} R</b> dans la journée, tous systèmes combinés.</li>
+<li>Sortie à l’heure si ni TP ni SL: <b>${esc(c.exitT)||'à décider avant le premier trade'}</b>.</li>
+<li>Aucun changement de règle avant ${c.n} trades. Les idées vont dans les notes, pas dans le test.</li></ol></div>
+<div class="c"><h2>Quand ça va mal</h2><ol>
+<li>Après un SL: je ferme la plateforme et je marche 5 minutes. Aucun trade pour me refaire.</li>
+<li>Envie de couper un gain: je note l’heure et le prix, et je laisse le trade courir.</li>
+<li>Une journée rouge est une journée normale. Une bonne journée, c’est des règles respectées.</li>
+<li>Plafond du jour atteint: c’est fini pour aujourd’hui.</li></ol></div>
+<div class="c"><h2>Paramètres</h2><div class="g">${PR.map(([k,l])=>`<div><label>${l}</label><input inputmode="decimal" value="${c[k]}" onchange="sc('${k}',this.value)"></div>`).join('')}<div style="grid-column:1/-1"><label>Sortie à l’heure si ni TP ni SL</label><input value="${esc(c.exitT)}" placeholder="ex. 11h30" onchange="sc('exitT',this.value)"></div></div></div>`}
+function plan(){const c=S.cfg,pc=num(cur.pc),op=num(cur.op),p=num(cur.p5),a=num(cur.atr);
+if(![pc,op,p,a].every(isFinite))return{m:'Remplis les quatre prix.',k:'dm'};
+const td=S.entries.filter(e=>e.date===today()),nt=td.filter(e=>e.type==='trade').length,rs=sum(td.map(R).filter(x=>x!==null));
+if(nt>=c.maxT)return{m:'Maximum de trades du jour atteint: pas de trade.',k:'ko',no:'plafond du jour'};
+if(rs<=-c.maxR)return{m:`Plafond de −${c.maxR} R atteint: fini pour aujourd’hui.`,k:'ko',no:'plafond du jour'};
+const gap=op-pc;if(!gap)return{m:'Pas de gap: pas de trade.',k:'ko',no:'gap hors plage'};
+if((p-pc)*gap<=0)return{m:'Gap déjà rempli avant l’entrée: pas de trade.',k:'ko',no:'gap déjà rempli'};
+const rem=Math.abs(p-pc);if(rem<c.gmin||rem>c.gmax)return{m:`Distance restante de ${f(rem,1)} pt: hors plage (${c.gmin}–${c.gmax}).`,k:'ko',no:'gap hors plage'};
+const st=c.k*a,rpc=st*5,n=Math.floor(c.risk/rpc);if(n<1)return{m:`Stop de ${f(st,1)} pts (${f(rpc,0)} $ par contrat): trop large pour ${c.risk} $.`,k:'ko',no:'stop trop large'};
+const sh=gap>0;return{ok:1,k:'ok',m:`${sh?'VENTE':'ACHAT'} · ${n} contrat${n>1?'s':''}`,dir:sh?'short':'long',rem,st,n,rr:rem/st,p,pc,risk:n*rpc}}
+function calc(){const r=$('res');if(!r)return;const x=plan(),okc=cur.c1&&cur.c2&&cur.c3;cur.pl=x;
+r.innerHTML=`<div class="big ${x.k}" style="margin-top:10px">${x.m}</div>`+(x.ok?`<div class="k"><span>Cible (clôture d’hier)</span><b>${f(x.pc)}</b></div><div class="k"><span>Stop (${f(x.st,1)} pts)</span><b>${f(x.dir==='short'?x.p+x.st:x.p-x.st)}</b></div><div class="k"><span>Risque réel</span><b>${f(x.risk,0)} $</b></div><div class="k"><span>Gain visé ÷ risque</span><b class="${x.rr<1?'wa':''}">${f(x.rr)}</b></div>`+(x.rr<1?'<div class="wa" style="font-size:13px">Le gain visé est plus petit que le risque.</div>':'')+(okc?'<button class="p" onclick="useP()">Reporter dans la saisie</button>':'<div class="wa" style="margin-top:8px;font-size:13px">Coche les trois points avant d’entrer.</div>'):(x.no?'<button class="s" style="margin-top:8px" onclick="useP()">Noter « pas de trade »</button>':''))}
+function useP(){const x=cur.pl;if(!x)return;fm=blank();if(x.ok)Object.assign(fm,{type:'trade',dir:x.dir,entry:String(x.p),stopPts:String(+x.st.toFixed(2)),n:String(x.n)});else Object.assign(fm,{type:'notrade',reason:x.no});render();window.scrollTo(0,document.body.scrollHeight)}
+function vA(){const t=fm.type==='trade',o=(v,a)=>a.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join(''),
+inp=(k,l)=>`<div><label>${l}</label><input inputmode="decimal" value="${esc(fm[k])}" oninput="u('${k}',this.value)"></div>`,
+ck=(k,l)=>`<label class="ck"><input type="checkbox"${cur[k]?' checked':''} onchange="cur.${k}=this.checked;calc()">${l}</label>`;
+return `<div class="c"><h2>1. Préparer le trade</h2><div class="g">${[['pc','Clôture d’hier (16h00)'],['op','Ouverture 9h30'],['p5','Prix à 9h35'],['atr','ATR 5 min']].map(([k,l])=>`<div><label>${l}</label><input inputmode="decimal" value="${esc(cur[k])}" oninput="cur.${k}=this.value;calc()"></div>`).join('')}</div>${ck('c1','Je suis calme, je ne cherche pas à me refaire')}${ck('c2','Mes règles sont devant moi, je ne les change pas')}${ck('c3','Je sais où placer mon SL et mon TP')}<div id="res"></div></div>
+<div class="c"><h2>${edit?'Modifier l’entrée':'2. Enregistrer'}</h2><div class="g"><div><label>Date</label><input type="date" value="${fm.date}" onchange="u('date',this.value)"></div><div><label>Type</label><select onchange="u('type',this.value);render()">${[['trade','Trade'],['notrade','Pas de trade']].map(([v,l])=>`<option value="${v}"${fm.type===v?' selected':''}>${l}</option>`).join('')}</select></div></div>
+${t?`<div class="g"><div><label>Direction</label><select onchange="u('dir',this.value)">${o(fm.dir,['long','short'])}</select></div>${inp('entry','Prix d’entrée')}${inp('stopPts','Stop (points)')}${inp('n','Contrats')}<div><label>Sortie</label><select onchange="u('exit',this.value)">${o(fm.exit,['ouvert','TP','SL','manuelle','temps'])}</select></div>${inp('pnl','P&amp;L réel ($)')}</div>`:`<label>Raison</label><select onchange="u('reason',this.value)">${o(fm.reason,['gap déjà rempli','gap hors plage','stop trop large','plafond du jour','pas disponible','autre'])}</select>`}
+<div class="g"><div><label>Règles respectées</label><select onchange="u('ok',this.value)">${o(fm.ok,['oui','non'])}</select></div><div><label>État avant (1 tendue, 5 calme)</label><select onchange="u('mood',this.value)">${o(fm.mood,['1','2','3','4','5'])}</select></div></div>
+<label class="ck"><input type="checkbox"${fm.chase?' checked':''} onchange="u('chase',this.checked)">Envie de me refaire</label><label class="ck"><input type="checkbox"${fm.early?' checked':''} onchange="u('early',this.checked)">Envie de couper tôt</label>
+<label>Notes</label><textarea rows="3" oninput="u('note',this.value)">${esc(fm.note)}</textarea><button class="p" onclick="sv()">Enregistrer</button>${edit?'<button class="s" style="margin-top:8px;width:100%" onclick="edit=null;fm=blank();render()">Annuler</button>':''}</div>`}
+function sv(){if(!fm.date)return;const t=fm.type==='trade',e={id:edit||Date.now(),date:fm.date,type:fm.type,reason:t?'':fm.reason,note:fm.note,mood:fm.mood,ok:fm.ok,chase:!!fm.chase,early:!!fm.early};
+if(t){const sp=num(fm.stopPts),n=num(fm.n),pn=num(fm.pnl);Object.assign(e,{dir:fm.dir,entry:num(fm.entry)||null,stopPts:isFinite(sp)?sp:null,n:isFinite(n)?n:null,risk:isFinite(sp)&&isFinite(n)?sp*5*n:null,exit:fm.exit,pnl:isFinite(pn)?pn:null})}
+S.entries=S.entries.filter(x=>x.id!==edit).concat(e).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id-b.id);save();edit=null;fm=blank();tab='j';render()}
+function ed(id){const e=S.entries.find(x=>x.id===id);if(!e)return;fm={...blank(),...e,entry:e.entry==null?'':String(e.entry),stopPts:e.stopPts==null?'':String(e.stopPts),n:e.n==null?'':String(e.n),pnl:typeof e.pnl==='number'?String(e.pnl):'',reason:e.reason||'autre',exit:e.exit||'ouvert',dir:e.dir||'long'};edit=id;tab='a';render()}
+function dl(id){if(del===id){S.entries=S.entries.filter(x=>x.id!==id);del=null;save()}else del=id;render()}
+function vJ(){const L=S.entries.slice().reverse();if(!L.length)return '<div class="c dm">Aucune entrée pour l’instant.</div>';
+return L.map(e=>{const r=R(e),t=e.type==='trade',tg=[e.exit==='manuelle'&&'sortie manuelle',e.chase&&'envie de me refaire',e.early&&'envie de couper',e.ok==='non'&&'règles non respectées'].filter(Boolean).map(x=>`<span class="wa" style="font-size:12px;margin-right:8px">${x}</span>`).join('');
+return `<div class="c"><div class="row"><b>${esc(e.date)}</b><span class="${r==null?'dm':r>0?'ok':'ko'}">${t?(r==null?'ouvert':(r>0?'+':'')+f(r)+' R'):'pas de trade'}</span></div><div class="dm" style="font-size:13px">${t?`${e.dir==='short'?'Vente':'Achat'} · ${e.n||'?'} ct · stop ${f(e.stopPts,1)} pts · ${esc(e.exit||'ouvert')}${typeof e.pnl==='number'?' · '+f(e.pnl,0)+' $':''}`:esc(e.reason)}</div>${tg}${e.note?`<div style="font-size:13px;margin-top:4px">${esc(e.note)}</div>`:''}<div class="row" style="margin-top:8px"><button class="s" onclick="ed(${e.id})">Modifier</button><button class="s" onclick="dl(${e.id})">${del===e.id?'Confirmer':'Supprimer'}</button></div></div>`}).join('')}
+function chart(rs){if(rs.length<2)return '';let e=0;const p=[0].concat(rs.map(x=>e+=x)),mn=Math.min(...p,0),mx=Math.max(...p,0),W=300,H=90,X=i=>i/(p.length-1)*W,Y=v=>H-6-(v-mn)/((mx-mn)||1)*(H-12);
+return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Courbe cumulée en R"><line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--bd)" stroke-dasharray="3 3"/><polyline fill="none" stroke="var(--ac)" stroke-width="2" points="${p.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/></svg>`}
+function vS(){const c=S.cfg,T=S.entries.filter(e=>R(e)!==null),rs=T.map(R),n=rs.length,gw=sum(rs.filter(x=>x>0)),gl=Math.abs(sum(rs.filter(x=>x<0))),pf=gl?gw/gl:null;
+let eq=0,pk=0,dd=0,ls=0,ml=0;rs.forEach(x=>{eq+=x;pk=Math.max(pk,eq);dd=Math.max(dd,pk-eq);ls=x<0?ls+1:0;ml=Math.max(ml,ls)});
+const wn=rs.filter(x=>x>0),ln=rs.filter(x=>x<0),TT=S.entries.filter(e=>e.type==='trade'),NT=S.entries.filter(e=>e.type!=='trade'),fil=NT.filter(e=>e.reason==='gap déjà rempli').length,days=new Set(S.entries.map(e=>e.date)).size,
+by={};S.entries.forEach(e=>(by[e.date]=by[e.date]||[]).push(e));let cs=0,bs=0;Object.keys(by).sort().forEach(d=>{cs=by[d].every(e=>e.ok!=='non'&&!e.chase&&e.exit!=='manuelle')?cs+1:0;bs=Math.max(bs,cs)});
+const ro=T.filter(e=>e.ok!=='non').map(R),rn=T.filter(e=>e.ok==='non').map(R),avg=a=>a.length?sum(a)/a.length:null,k=(l,v,cl='')=>`<div class="k"><span>${l}</span><b class="${cl}">${v}</b></div>`,left=c.n-n;
+return `<div class="c"><h2>Progression</h2><div class="big">${n} / ${c.n} trades</div><div class="dm" style="font-size:13px">${left>0?`Encore ${left} avant le verdict (PF ≥ ${f(c.pf,1)}).`:(pf!==null&&pf>=c.pf?'Seuil atteint: candidat pour la suite, pas encore une preuve.':'Sous le seuil: ne pas augmenter le risque.')}</div>${chart(rs)}</div>
+<div class="c"><h2>Résultats (en R)</h2>${k('Win rate',n?f(wn.length/n*100,0)+' %':'–')}${k('Profit factor',f(pf))}${k('R total',f(eq),eq>=0?'ok':'ko')}${k('R moyen par trade',n?f(eq/n):'–')}${k('Gain moyen / perte moyenne',f(avg(wn))+' / '+f(avg(ln)))}${k('Drawdown max',f(dd)+' R')}${k('Pire série de pertes',ml)}</div>
+<div class="c"><h2>Jours sans trade</h2>${k('Gap déjà rempli',fil+' sur '+days+' jours'+(days?' ('+f(fil/days*100,0)+' %)':''))}${k('Autres jours sans trade',NT.length-fil)}</div>
+<div class="c"><h2>Discipline</h2>${k('Journées propres de suite',cs+' (record '+bs+')',cs?'ok':'')}${k('Règles respectées',TT.length?f(TT.filter(e=>e.ok!=='non').length/TT.length*100,0)+' %':'–')}${k('Sorties manuelles',TT.filter(e=>e.exit==='manuelle').length,'wa')}${k('Envies de me refaire',S.entries.filter(e=>e.chase).length)}${k('R moyen, règles respectées',f(avg(ro))+' ('+ro.length+')')}${k('R moyen, règles non respectées',f(avg(rn))+' ('+rn.length+')')}</div>`}
+(async()=>{render();
+try{if(window.claude&&claude.use){const[us,db]=await Promise.all([claude.use('user'),claude.use('db')]),id=us&&await us.id();if(db&&id)doc=db.doc('data/users/'+id+'/journal')}}catch(e){}
+try{if(doc){const s=await doc.get();if(s.exists)ld(s.data())}}catch(e){doc=null}
+if(!doc)try{const j=localStorage.getItem('j1');if(j)ld(JSON.parse(j))}catch(e){}
+mode=doc?'Sauvegarde privée dans ton compte':'Données enregistrées dans ce navigateur seulement';render()})();
+</script></body></html>
